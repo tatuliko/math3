@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ზომების ექსპედიცია</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#12263a;--sky:#e4f1f6;--ru:#f7c948;--ri:#6b4a00;--ok:#1f7a54;--bad:#b42318;--ln:#b9d3de}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:"Noto Sans Georgian",Sylfaen,system-ui,sans-serif;background:var(--sky);color:var(--ink);font-size:clamp(18px,2.2vw,24px);line-height:1.45}
+header{background:var(--ink);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:1.2em}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{font:inherit;font-size:.85em;color:#fff;background:transparent;border:2px solid #8fb4c6;border-radius:10px;padding:6px 14px;cursor:pointer}
+nav button[aria-current=page]{background:var(--ru);color:var(--ink);border-color:var(--ru);font-weight:800}
+#sc{font-weight:800;color:var(--ru)}
+main{max-width:980px;margin:0 auto;padding:18px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:clamp(16px,3vw,32px);box-shadow:6px 6px 0 var(--ink);margin-bottom:18px}
+h2{margin:0 0 8px;font-size:1.7em}h3{margin:0}
+.btn,.opt,.lv{font:inherit;font-weight:800;color:var(--ink);background:var(--ru);border:3px solid var(--ink);border-radius:12px;padding:10px 20px;margin:6px 8px 0 0;cursor:pointer}
+.btn:hover,.opt:hover:not(:disabled),.lv:hover{background:#ffd965}
+.opt:disabled{opacity:.5;cursor:default}
+.lv{display:block;width:100%;text-align:left;font-weight:600}
+button:focus-visible,input:focus-visible{outline:4px solid var(--bad);outline-offset:2px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.u{border:2px solid var(--ln);border-radius:14px;padding:12px 16px;background:#f4fafc}
+.u b{font-size:1.15em}.u .eq{color:var(--ok);font-weight:800;font-size:1.2em}
+.emo{font-size:2em;vertical-align:middle}
+.lad{font-weight:800;background:#fff4cf;border:2px dashed var(--ri);border-radius:12px;padding:10px 14px;margin:14px 0}
+.rl{height:56px;border:2px solid var(--ri);border-radius:6px;background:var(--ru) repeating-linear-gradient(90deg,var(--ri) 0 2px,transparent 2px 10%);max-width:420px;margin:8px 0}
+.ex{border-left:6px solid var(--ok);padding:4px 14px;margin:10px 0;background:#f2faf6}
+.prog{height:14px;background:#dfe9ee;border-radius:8px;overflow:hidden;border:2px solid var(--ink)}
+.prog div{height:100%;background:var(--ok);transition:width .3s}
+.q{font-size:1.6em;font-weight:800;margin:14px 0}
+input{font:inherit;font-size:1.3em;width:9em;padding:8px 12px;border:3px solid var(--ink);border-radius:10px}
+#fb{margin-top:14px;font-weight:600;min-height:2em}
+.good{color:var(--ok)}.wrong{color:var(--bad)}
+table{border-collapse:collapse;width:100%}td,th{border:2px solid var(--ink);padding:8px 12px;text-align:left}th{background:var(--ru)}
+@media (prefers-reduced-motion:reduce){.prog div{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧭 ზომების ექსპედიცია</h1>
+  <nav aria-label="მთავარი მენიუ">
+    <button data-v="home">მთავარი</button><button data-v="theory">📖 თეორია</button><button data-v="task">🎯 დავალებები</button><button data-v="res">🏆 შედეგი</button>
+  </nav>
+  <span id="sc" aria-live="polite">ქულა: 0</span>
+</header>
+<main>
+<section class="v card" id="v-home">
+  <h2>გამარჯობა, მოგზაურო!</h2>
+  <p>ამ ექსპედიციაზე ისწავლი, როგორ ვზომავთ სიგრძეს მილიმეტრით, სანტიმეტრით, დეციმეტრით, მეტრითა და კილომეტრით. ჯერ წაიკითხე თეორია, მერე გაიარე ხუთი დონე და მოაგროვე ქულები.</p>
+  <button class="btn" data-go="theory">📖 თეორიის წაკითხვა</button><button class="btn" data-go="task">🎯 პირდაპირ დავალებებზე</button>
+</section>
+<section class="v card" id="v-theory" hidden></section>
+<section class="v" id="v-task" hidden>
+  <div class="card"><h2>დავალებები</h2><div id="menu"></div></div>
+  <div class="card" id="qa" hidden></div>
+</section>
+<section class="v card" id="v-res" hidden></section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const F={'მმ':1,'სმ':10,'დმ':100,'მ':1000,'კმ':1e6};
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const P=a=>a[R(0,a.length-1)];
+const sh=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const rel=(a,b)=>F[a]/F[b];
+const N=8,TITLES=['რომელი ერთეული ვარგა?','დიდიდან პატარაზე','პატარიდან დიდზე','ორი ერთეული ერთად','შევადაროთ და შევამოწმოთ'];
+const OBJ=[['🐜','ჭიანჭველის სიგრძე','მმ'],['🪙','მონეტის სისქე','მმ'],['📓','რვეულის სიგანე','სმ'],['🍎','ვაშლის სიგანე','სმ'],['✋','ხელისგულის სიგანე','დმ'],['🚪','კარის სიმაღლე','მ'],['🏫','სკოლის ეზოს სიგრძე','მ'],['🛣️','გზა თბილისიდან ბათუმამდე','კმ'],['🌊','მდინარე მტკვრის სიგრძე','კმ']];
+const G=[
+ ()=>sh(OBJ).slice(0,N).map(o=>({p:`<span class="emo" aria-hidden="true">${o[0]}</span> რით გავზომოთ: ${o[1]}?`,o:['მმ','სმ','დმ','მ','კმ'],a:o[2],h:'გაიხსენე: 1 სმ ფრჩხილის სიგანეა, 1 მ ნაბიჯია, 1 კმ გრძელი გზაა.',e:`${o[1]} ${o[2]}-ით იზომება.`})),
+ ()=>Array.from({length:N},()=>{const [a,b]=P([['მ','სმ'],['სმ','მმ'],['კმ','მ'],['დმ','სმ'],['მ','დმ']]),n=R(2,9),r=rel(a,b);
+   return {p:`${n} ${a} = ? ${b}`,a:''+n*r,h:`1 ${a}-ში ${r} ${b}-ია. გავამრავლოთ ${n}-ზე.`,e:`1 ${a} = ${r} ${b}, ამიტომ ${n} ${a} = ${n*r} ${b}.`}}),
+ ()=>Array.from({length:N},()=>{const [a,b]=P([['სმ','დმ'],['სმ','მ'],['მმ','სმ'],['მ','კმ'],['დმ','მ']]),k=R(2,9),r=rel(b,a);
+   return {p:`${k*r} ${a} = ? ${b}`,a:''+k,h:`${r} ${a} = 1 ${b}. ${k*r} გავყოთ ${r}-ზე.`,e:`${r} ${a} = 1 ${b}, ამიტომ ${k*r} ${a} = ${k} ${b}.`}}),
+ ()=>Array.from({length:N},()=>{const [a,b]=P([['მ','სმ'],['კმ','მ'],['დმ','სმ']]),r=rel(a,b),n=R(2,9),m=r===10?R(1,9):r===100?R(11,95):R(1,19)*50;
+   return {p:`${n} ${a} ${m} ${b} = ? ${b}`,a:''+(n*r+m),h:`ჯერ ${n} ${a} გადაიყვანე ${b}-ში, მერე მიუმატე ${m} ${b}.`,e:`${n} ${a} = ${n*r} ${b}; ${n*r} + ${m} = ${n*r+m} ${b}.`}}),
+ ()=>Array.from({length:N},(_,i)=>{const [a,b]=P([['მ','სმ'],['კმ','მ'],['სმ','მმ']]),r=rel(a,b),n=R(2,9);
+   if(i%2){const t=P([n*r,n*r/10,n*r*10]),ok=t===n*r;
+     return {p:`ნიკამ დაწერა: ${n} ${a} = ${t} ${b}. სწორია?`,o:['სწორია','არასწორია'],a:ok?'სწორია':'არასწორია',h:`1 ${a} = ${r} ${b}. გამოთვალე, რამდენია ${n} ${a}.`,e:`${n} ${a} = ${n*r} ${b}, ამიტომ ნიკას ჩანაწერი ${ok?'სწორია':'არასწორია'}.`}}
+   const d=P([0,0,-r/10,r/10,-r/2,r/2]),v=n*r+d,s=d===0?'=':d<0?'>':'<';
+   return {p:`${n} ${a} ? ${v} ${b}`,o:['<','=','>'],a:s,h:`გადაიყვანე ${n} ${a} ${b}-ში და შეადარე.`,e:`${n} ${a} = ${n*r} ${b}. ${n*r} ${s} ${v}.`}})
+];
+const S={lv:0,qs:[],qi:0,t:0,pts:[0,0,0,0,0],fin:[0,0,0,0,0]};
+const tot=()=>S.pts.reduce((x,y)=>x+y,0);
+const stars=n=>`<span aria-label="${n} ვარსკვლავი 3-დან">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span>`;
+const upd=()=>$('sc').textContent='ქულა: '+tot();
+
+const UN=[['🐜','მილიმეტრი (მმ)','10 მმ = 1 სმ','ვზომავთ ძალიან პატარა ნივთებს: ჭიანჭველას, მონეტის სისქეს.'],
+['📓','სანტიმეტრი (სმ)','10 სმ = 1 დმ','ვზომავთ რვეულს, ვაშლს, ფანქრის სისქეს.'],
+['✋','დეციმეტრი (დმ)','10 დმ = 1 მ','დაახლოებით ხელისგულის სიგანეა.'],
+['🚪','მეტრი (მ)','100 სმ = 1 მ','ვზომავთ ოთახს, კარს, ეზოს. 1 მ დაახლოებით ზრდასრულის ფართო ნაბიჯია.'],
+['🛣️','კილომეტრი (კმ)','1000 მ = 1 კმ','ვზომავთ გრძელ გზას. 1 კმ-ს ფეხით დაახლოებით 12–15 წუთში გავივლით.']];
+$('v-theory').innerHTML=`<h2>თეორია</h2><p>სიგრძეს სხვადასხვა ერთეულით ვზომავთ. პატარა ნივთს პატარა ერთეული ჰგვრის, გრძელ გზას – დიდი.</p>
+<div class="grid">${UN.map(u=>`<div class="u"><span class="emo" aria-hidden="true">${u[0]}</span> <b>${u[1]}</b><div class="eq">${u[2]}</div><div>${u[3]}</div></div>`).join('')}</div>
+<div class="lad">კმ → (1000) → მ → (10) → დმ → (10) → სმ → (10) → მმ</div>
+<p>1 სანტიმეტრი სახაზავზე 10 პატარა ხაზია, ანუ 10 მმ:</p><div class="rl" role="img" aria-label="1 სანტიმეტრი, დაყოფილი 10 მილიმეტრად"></div>
+<h3>როგორ გადავიყვანოთ?</h3>
+<div class="ex"><b>3 მ = ? სმ.</b> ერთ მეტრში 100 სმ-ია: 100 + 100 + 100 = <b>300 სმ</b>.</div>
+<div class="ex"><b>7 სმ = ? მმ.</b> ერთ სმ-ში 10 მმ-ია: 7 · 10 = <b>70 მმ</b>.</div>
+<div class="ex"><b>400 სმ = ? მ.</b> 100 სმ = 1 მ. 400-ში 100 ოთხჯერ ეტევა, ამიტომ <b>4 მ</b>.</div>
+<div class="ex"><b>2 მ 35 სმ = ? სმ.</b> 2 მ = 200 სმ, მერე 200 + 35 = <b>235 სმ</b>.</div>
+<p><b>დაიმახსოვრე:</b> დიდიდან პატარა ერთეულზე გადასვლისას რიცხვი იზრდება, პატარიდან დიდზე გადასვლისას – მცირდება.</p>
+<button class="btn" data-go="task">🎯 დავალებებზე გადასვლა</button>`;
+
+function show(v){
+  document.querySelectorAll('.v').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  if(v==='task')menu();if(v==='res')res();upd();scrollTo(0,0);
+}
+function menu(){$('qa').hidden=true;$('menu').innerHTML='<p>აირჩიე დონე. ყოველ დონეზე 8 დავალებაა და ყოველ ჯერზე ახალი მაგალითები მოგივა.</p>'+TITLES.map((t,i)=>`<button class="lv" data-lv="${i}">დონე ${i+1}. ${t} ${S.fin[i]?stars(S.fin[i])+' '+S.pts[i]+'/'+N*10:''}</button>`).join('');}
+function start(i){S.lv=i;S.qs=G[i]();S.qi=0;S.t=0;S.pts[i]=0;S.fin[i]=0;$('menu').hidden=true;$('qa').hidden=false;ask();}
+function ask(){
+  const q=S.qs[S.qi];
+  $('qa').innerHTML=`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${S.qi}"><div style="width:${S.qi/N*100}%"></div></div>
+  <p>დონე ${S.lv+1} · დავალება ${S.qi+1}/${N} · ამ დონის ქულა: ${S.pts[S.lv]}</p><div class="q">${q.p}</div>
+  ${q.o?q.o.map(o=>`<button class="opt" data-v="${o}">${o}</button>`).join(''):`<input id="in" inputmode="numeric" autocomplete="off" aria-label="შენი პასუხი"> <button class="btn" id="ck">შემოწმება</button>`}
+  <div id="fb" role="status"></div><div id="nx"></div>`;
+  const i=$('in');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter')chk(i.value)};$('ck').onclick=()=>chk(i.value)}
+  $('qa').querySelectorAll('.opt').forEach(b=>b.onclick=()=>chk(b.dataset.v,b));
+  upd();
+}
+function lock(){$('qa').querySelectorAll('button.opt,#ck,#in').forEach(e=>e.disabled=true);
+  $('nx').innerHTML=`<button class="btn" id="go">${S.qi<N-1?'შემდეგი დავალება':'დონის დასრულება'}</button>`;$('go').onclick=nxt;$('go').focus();}
+function chk(v,b){
+  v=String(v).trim();if(!v)return;
+  const q=S.qs[S.qi],fb=$('fb');
+  if(v===q.a){const p=S.t===0?10:5;S.pts[S.lv]+=p;fb.innerHTML=`<span class="good">✔ სწორია! +${p} ქულა.</span> ${q.e}`;lock();upd();}
+  else{S.t++;
+    if(S.t===1){fb.innerHTML=`<span class="wrong">✘ ჯერ არ არის სწორი.</span> მინიშნება: ${q.h} სცადე თავიდან.`;if(b)b.disabled=true;else{$('in').value='';$('in').focus();}}
+    else{fb.innerHTML=`<span class="wrong">✘ ამჯერად არა.</span> სწორი პასუხია: <b>${q.a}</b>. ${q.e}`;lock();}}
+}
+function nxt(){
+  S.qi++;S.t=0;if(S.qi<N)return ask();
+  const p=S.pts[S.lv];S.fin[S.lv]=p>=64?3:p>=40?2:1;upd();
+  $('qa').innerHTML=`<h2>დონე დასრულდა! 🎉</h2><p class="q">${stars(S.fin[S.lv])} ${p}/${N*10} ქულა</p>
+  ${S.lv<4?`<button class="btn" data-lv="${S.lv+1}">შემდეგი დონე</button>`:''}<button class="btn" data-lv="${S.lv}">ხელახლა ცდა</button><button class="btn" data-go="res">🏆 შედეგების ნახვა</button><button class="btn" data-go="task">დონეების არჩევა</button>`;
+}
+function res(){
+  $('v-res').innerHTML=`<h2>შედეგი</h2><table><tr><th>დონე</th><th>ქულა</th><th>ვარსკვლავები</th></tr>${TITLES.map((t,i)=>`<tr><td>${i+1}. ${t}</td><td>${S.fin[i]?S.pts[i]+'/'+N*10:'–'}</td><td>${S.fin[i]?stars(S.fin[i]):'ჯერ არ გაგივლია'}</td></tr>`).join('')}</table>
+  <p class="q">ჯამური ქულა: ${tot()}</p><button class="btn" data-go="task">🎯 დავალებებზე დაბრუნება</button><button class="btn" id="rs">↺ ყველაფრის განულება</button>`;
+  $('rs').onclick=()=>{S.pts=[0,0,0,0,0];S.fin=[0,0,0,0,0];res();upd();};
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-v],[data-go],[data-lv]');if(!t||t.classList.contains('opt'))return;
+  if(t.dataset.lv!==undefined)start(+t.dataset.lv);else show(t.dataset.go||t.dataset.v);
+});
+show('home');
+</script>
+</body>
+</html>
